@@ -50,7 +50,9 @@ func Run() {
 	rtr.HandleFunc("GET /users/{id}", userHandler.GetUser)
 	rtr.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 	rtr.HandleFunc("POST /signup", userHandler.CreateNewUser)
-	// rtr.HandleFunc("GET /signin", userHandler.GetNewUser)
+	rtr.HandleFunc("POST /signin", userHandler.GetNewUser)
+	rtr.HandleFunc("GET /test", adapters.AuthMiddleware(userHandler.Test))
+	rtr.HandleFunc("GET /refresh", userHandler.Refresh)
 
 	Port := "8080"
 	fmt.Printf("server started on port: %v\n", Port)

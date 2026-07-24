@@ -55,3 +55,16 @@ func GenerateTokenPair(userID int) (TokenPair, error) {
 	}
 	return TokenPair{AccessToken: access, RefreshToken: refresh}, nil
 }
+
+func ParseToken(tokenString string) (jwt.MapClaims, error) {
+	claims := jwt.MapClaims{}
+
+	_, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (interface{}, error) {
+		return signingKey(), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return claims, nil
+}

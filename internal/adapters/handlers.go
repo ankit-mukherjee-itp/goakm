@@ -2,11 +2,13 @@ package adapters
 
 import (
 	"encoding/json"
+	"fmt"
 	"goakm/internal/adapters/jwtx"
 	"goakm/internal/domain"
 	"goakm/internal/usecase"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 type UserHandler struct {
@@ -105,18 +107,63 @@ func (h *UserHandler) CreateNewUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(vals)
 }
 
-// func (h *UserHandler) GetNewUser(w http.ResponseWriter, r *http.Request) {
-// 	var req createUserRequest
-// 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-// 		http.Error(w, "invalid request body", http.StatusBadRequest)
-// 		return
-// 	}
-// 	user, err := h.usecase.GetNewUser(r.Context(), req.Name, req.Email)
-// 	if err != nil {
-// 		http.Error(w, "user not found", http.StatusNotFound)
-// 		return
-// 	}
+func (h *UserHandler) GetNewUser(w http.ResponseWriter, r *http.Request) {
+	var req createUserRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	user, tokenPair, str, err := h.usecase.GetNewUser(r.Context(), req.Name, req.Email)
+	if err != nil {
+		http.Error(w, "user not found", http.StatusNotFound)
+		return
+	}
 
-// 	w.Header().Set("Content-Type", "application/json")
-// 	json.NewEncoder(w).Encode(user)
-// }
+	type val struct {
+		Str       string
+		User      *domain.User
+		TokenPair jwtx.TokenPair
+	}
+
+	vals := val{
+		Str:       str,
+		User:      user,
+		TokenPair: tokenPair,
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(vals)
+}
+
+func (h *UserHandler) Test(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(struct{}{})
+}
+
+func (h *UserHandler) Refresh(w http.ResponseWriter, r *http.Request) {
+	refreshToken := strings.SplitN(r.Header.Get("Authorization"), " ", 2)
+	tokenStruct, err := h.usecase.GetRefreshToken(r.Context(), refreshToken[1])
+	fmt.Println(tokenStruct)
+	if err != nil {
+		return
+	}
+	type val struct {
+		Respose string
+	}
+
+	if !tokenStruct.IsValid() {
+		vals := val{
+			Respose: "Please signup again",
+		}
+		json.NewEncoder(w).Encode(vals)
+		return
+	}
+	user_id := tokenStruct.UserID
+	accessToken, err := h.usecase.GetAccessToken(r.Context(), user_id)
+
+	t := val{
+		Respose: accessToken,
+	}
+
+	json.NewEncoder(w).Encode(t)
+}
