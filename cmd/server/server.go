@@ -41,13 +41,16 @@ func Run() {
 	defer db.Close()
 
 	userRepo := postgres.NewUserRepository(db)
-	userUseCase := usecase.NewUserUseCase(userRepo)
+	tokenRepo := postgres.NewRefreshTokenRepository(db)
+	userUseCase := usecase.NewUserUseCase(userRepo, tokenRepo)
 	userHandler := adapters.NewUserHandler(userUseCase)
 
 	rtr := http.NewServeMux()
 	rtr.HandleFunc("POST /users", userHandler.CreateUser)
 	rtr.HandleFunc("GET /users/{id}", userHandler.GetUser)
 	rtr.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
+	rtr.HandleFunc("POST /signup", userHandler.CreateNewUser)
+	// rtr.HandleFunc("GET /signin", userHandler.GetNewUser)
 
 	Port := "8080"
 	fmt.Printf("server started on port: %v\n", Port)
